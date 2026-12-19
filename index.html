@@ -6,7 +6,7 @@
   <title>機器人拆解與全球台股供應鏈互動研究</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <script type="importmap">
   {
@@ -20,131 +20,112 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <div class="brand">
-        <span class="brand-dot"></span>
-        <div>
-          <div class="brand-sub">ROBOTICS TEARDOWN &amp; SUPPLY CHAIN</div>
-          <h1 class="brand-title">機器人拆解研究互動平台</h1>
-        </div>
-      </div>
+      <h1 class="brand-title">機器人拆解研究</h1>
       <nav class="main-nav" aria-label="主導覽">
-        <a href="#section-viewer" class="nav-link active">3D 互動拆解</a>
-        <a href="#section-gallery" class="nav-link">靜態解剖圖庫</a>
-        <a href="#section-compare" class="nav-link">六類比較表</a>
-        <a href="#section-supply" class="nav-link">全球與台股供應鏈</a>
+        <a href="#section-viewer" class="nav-link">3D 拆解</a>
+        <a href="#section-gallery" class="nav-link">解剖圖</a>
+        <a href="#section-compare" class="nav-link">六類比較</a>
+        <a href="#section-routes" class="nav-link">技術路線</a>
+        <a href="#section-supply" class="nav-link">供應鏈</a>
       </nav>
     </div>
   </header>
 
   <main class="page-wrap">
-    <!-- 六類機器人選擇列 -->
     <section id="section-viewer" class="section-block">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow">01 / INTERACTIVE 3D TEARDOWN</span>
-          <h2 class="section-title">六類機器人 3D 結構拆解</h2>
-        </div>
-        <p class="section-hint">拖曳旋轉、滾輪縮放、拖動爆炸滑桿觀察內部構造，點擊任一零件查看規格與供應商</p>
-      </div>
-
       <div id="robot-tabs" class="robot-tabs" role="tablist" aria-label="選擇機器人類別"></div>
 
-      <!-- 主互動工作區：左 3D 檢視器 + 右零件卡 -->
       <div class="workspace-grid">
-        <div class="viewer-panel">
+        <div class="viewer-col">
           <div class="viewer-stage" id="viewer-stage">
-            <!-- 3D 載入前先顯示 assembled.png -->
             <img id="viewer-poster" class="viewer-poster" src="" alt="機器人組裝預覽圖" />
             <canvas id="three-canvas"></canvas>
-
-            <div class="viewer-hud-top">
-              <div class="hud-robot-badge">
-                <span id="hud-robot-name" class="hud-name">載入中…</span>
-                <span id="hud-robot-tag" class="hud-tag"></span>
-              </div>
-              <div class="hud-actions">
-                <button type="button" id="btn-reset-cam" class="hud-btn" title="重置鏡頭視角">重置視角</button>
-                <button type="button" id="btn-clear-sel" class="hud-btn" title="清除選取零件">清除選取</button>
-              </div>
-            </div>
-
             <div id="viewer-loading" class="viewer-loading">
               <div class="spinner"></div>
               <div id="viewer-loading-text" class="loading-text">正在載入 3D 模型…</div>
             </div>
-
             <div id="hover-tooltip" class="hover-tooltip" hidden></div>
-
-            <div class="viewer-hud-bottom">
-              <div class="explode-controls">
-                <div class="explode-header">
-                  <span class="explode-label">爆炸拆解進度</span>
-                  <span id="explode-stage-text" class="explode-stage">組裝狀態（0%）</span>
-                </div>
-                <input type="range" id="explode-slider" min="0" max="200" step="1" value="0" aria-label="爆炸程度滑桿" />
-                <div class="explode-presets">
-                  <button type="button" class="preset-btn active" data-explode="0">組裝</button>
-                  <button type="button" class="preset-btn" data-explode="100">整機爆炸（L1）</button>
-                  <button type="button" class="preset-btn" data-explode="200">關節模組爆炸（L2）</button>
-                </div>
-              </div>
-            </div>
+            <div class="stage-hint">左鍵拖曳旋轉，右鍵或 Shift＋拖曳平移，滾輪縮放</div>
+            <button type="button" id="btn-pan" class="pan-btn" aria-pressed="false" title="切換左鍵拖曳為平移">平移</button>
           </div>
 
-          <!-- 機型零件類別快選列 -->
-          <div class="part-legend-bar">
-            <div class="legend-title">本機型零件類別（點選快速高亮並檢視）：</div>
+          <!-- 拆解工具列：整機模式 -->
+          <div class="toolbar" id="toolbar-whole">
+            <div class="seg" role="group" aria-label="拆解程度">
+              <button type="button" class="seg-btn active" data-explode="0">組裝</button>
+              <button type="button" class="seg-btn" data-explode="100">整機拆開</button>
+              <button type="button" class="seg-btn" data-explode="200">全部拆開</button>
+            </div>
+            <input type="range" id="explode-slider" min="0" max="200" step="1" value="0" aria-label="拆開程度" />
+            <span id="explode-stage-text" class="explode-stage">組裝</span>
+            <button type="button" id="btn-reset-cam" class="ghost-btn">重置視角</button>
+          </div>
+
+          <!-- 拆解工具列：單一模組模式 -->
+          <div class="toolbar toolbar-iso" id="toolbar-iso" hidden>
+            <div class="iso-title">
+              <span class="iso-label">單獨拆開</span>
+              <strong id="iso-name">—</strong>
+              <span id="iso-count" class="iso-count"></span>
+            </div>
+            <input type="range" id="iso-slider" min="0" max="100" step="1" value="100" aria-label="模組拆開程度" />
+            <button type="button" id="btn-iso-exit" class="primary-btn">回到整機</button>
+          </div>
+
+          <div class="legend">
+            <div class="legend-head">
+              <span>零件類別</span>
+              <span class="legend-note">點一下，模型上同類零件會亮起來</span>
+            </div>
             <div id="robot-part-chips" class="part-chips"></div>
           </div>
         </div>
 
-        <!-- 右側零件卡 -->
-        <aside class="inspector-panel" id="inspector-panel" aria-live="polite">
+        <aside class="inspector" id="inspector-panel" aria-live="polite">
           <div id="part-card-body" class="part-card-body"></div>
         </aside>
       </div>
     </section>
 
-    <!-- 靜態渲染圖庫 -->
     <section id="section-gallery" class="section-block">
       <div class="section-head">
-        <div>
-          <span class="eyebrow">02 / RENDER GALLERY</span>
-          <h2 class="section-title"><span id="gallery-robot-name">人形機器人</span> — 四張高解析解剖渲染圖</h2>
-        </div>
-        <p class="section-hint">點擊圖片可放大檢視完整標註細節</p>
+        <h2 class="section-title"><span id="gallery-robot-name">人形機器人</span>解剖圖</h2>
+        <p class="section-hint">點圖放大看標註</p>
       </div>
       <div id="gallery-grid" class="gallery-grid"></div>
     </section>
 
-    <!-- 六類機器人並排比較表 -->
     <section id="section-compare" class="section-block">
       <div class="section-head">
-        <div>
-          <span class="eyebrow">03 / ARCHITECTURE COMPARISON</span>
-          <h2 class="section-title">六類機器人架構與技術路線比較</h2>
-        </div>
-        <p class="section-hint">點擊欄位表頭的機型名稱，可直接切換至該機型 3D 拆解</p>
+        <h2 class="section-title">六類機器人比較</h2>
+        <p class="section-hint">點表頭的機型名稱，跳到它的 3D 拆解</p>
       </div>
       <div class="table-scroll">
         <table id="compare-table" class="compare-table"></table>
       </div>
     </section>
 
-    <!-- 全球與台股供應鏈章 -->
+    <section id="section-routes" class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">技術路線比較</h2>
+        <p class="section-hint">同一個零件有好幾種做法；先選分岔點，再點選項看優缺點，點機型可跳到 3D 零件</p>
+      </div>
+      <div class="routes-layout">
+        <div id="routes-nav" class="routes-nav" role="tablist" aria-label="選擇分岔點"></div>
+        <div id="routes-body" class="routes-body"></div>
+      </div>
+    </section>
+
     <section id="section-supply" class="section-block">
       <div class="section-head">
-        <div>
-          <span class="eyebrow">04 / GLOBAL &amp; TAIWAN SUPPLY CHAIN</span>
-          <h2 class="section-title">關鍵零件全球與台股供應鏈總覽</h2>
-        </div>
-        <p class="section-hint">依七大零件領域彙整台股（附代號）與全球主要廠商及量產進展</p>
+        <h2 class="section-title">關鍵零件供應鏈</h2>
+        <p class="section-hint">七大零件領域的台股與全球主要廠商</p>
       </div>
 
       <div class="supply-toolbar">
         <div id="supply-chapter-tabs" class="chapter-tabs" role="tablist"></div>
         <div class="supply-filters">
-          <input type="search" id="supply-search" class="search-input" placeholder="搜尋公司、代號、產品或客戶…" aria-label="搜尋供應商" />
+          <input type="search" id="supply-search" class="search-input" placeholder="搜尋公司、代號、產品或客戶" aria-label="搜尋供應商" />
           <select id="supply-status-filter" class="status-select" aria-label="篩選狀態">
             <option value="">全部狀態</option>
             <option value="量產">量產</option>
@@ -156,19 +137,19 @@
         </div>
       </div>
 
-      <div id="supply-chapter-summary" class="chapter-summary"></div>
+      <p id="supply-chapter-summary" class="chapter-summary"></p>
 
       <div class="supply-columns">
         <div class="supply-col">
           <div class="supply-col-head">
-            <h3>台股供應鏈</h3>
+            <h3>台股</h3>
             <span id="tw-count-badge" class="count-badge">0 家</span>
           </div>
           <div id="supply-tw-list" class="supply-list"></div>
         </div>
         <div class="supply-col">
           <div class="supply-col-head">
-            <h3>全球供應鏈（日／歐／美／中／韓）</h3>
+            <h3>全球（日、歐、美、中、韓）</h3>
             <span id="global-count-badge" class="count-badge">0 家</span>
           </div>
           <div id="supply-global-list" class="supply-list"></div>
@@ -179,13 +160,12 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <span>機器人拆解研究互動平台｜純產業結構與供應鏈資訊整理，不含投資建議</span>
+      <span>產業結構與供應鏈資訊整理，不含投資建議</span>
       <span id="footer-stats"></span>
     </div>
   </footer>
 
-  <!-- 圖片放大燈箱 -->
-  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="放大檢視渲染圖">
+  <div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="放大檢視解剖圖">
     <button type="button" id="lightbox-close" class="lightbox-close" aria-label="關閉">✕</button>
     <figure class="lightbox-figure">
       <img id="lightbox-img" src="" alt="" />
