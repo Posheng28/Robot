@@ -26,7 +26,8 @@ export function initChain({ site, suppliers, makers, tw, showPartIn3D }) {
       .join("");
     const d = makers[ui.robot];
     $("maker-head").innerHTML = [["重點", d.head], ["台股", d.tw]].filter(([, v]) => v)
-      .map(([k, v]) => `<p><b>${k}</b>${esc(v)}</p>`).join("");
+      .map(([k, v]) => `<p><b>${k}</b>${esc(v)}</p>`).join("")
+      + (d.part_tw?.length ? `<div class="maker-head-parts"><b>做零件的台股</b><div class="chip-row">${d.part_tw.map((t) => supplierChip({ ...t, supplier: t.company, market: "台" })).join("")}</div></div>` : "");
     const cur = d.makers.find((m) => m.name === ui.maker[ui.robot]) || d.makers[0];
     if (!cur) { $("maker-list").innerHTML = $("maker-detail").innerHTML = ""; return; }
     $("maker-list").innerHTML = d.makers.map((m) => `
@@ -186,6 +187,7 @@ export function initChain({ site, suppliers, makers, tw, showPartIn3D }) {
     renderMakers();
     if (window.matchMedia("(max-width: 1000px)").matches) $("maker-detail").scrollIntoView({ behavior: "smooth" });
   });
+  on("maker-head", shared);
   on("maker-detail", shared);
   on("part-nav", (d) => {
     selectPart(d.part);

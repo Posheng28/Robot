@@ -664,6 +664,7 @@ input[type="range"] {
 .maker-head { margin: 14px 0; display: grid; gap: 4px; }
 .maker-head p { margin: 0; display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 8px; }
 .maker-head b { color: var(--accent-strong); }
+.maker-head-parts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; }
 .maker-list { border-right: 1px solid var(--rule); background: #f9fafb; }
 .maker-row { display: block; width: 100%; padding: 11px 16px; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; cursor: pointer; }
 .maker-row:hover { background: #f1f4f7; }
