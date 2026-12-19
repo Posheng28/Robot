@@ -23,10 +23,12 @@
       <h1 class="brand-title">機器人拆解研究</h1>
       <nav class="main-nav" aria-label="主導覽">
         <a href="#section-viewer" class="nav-link">3D 拆解</a>
-        <a href="#section-gallery" class="nav-link">解剖圖</a>
-        <a href="#section-compare" class="nav-link">六類比較</a>
+        <a href="#section-makers" class="nav-link">誰賣整機</a>
+        <a href="#section-supply" class="nav-link">零件供應鏈</a>
+        <a href="#section-tw" class="nav-link">台股一覽</a>
         <a href="#section-routes" class="nav-link">技術路線</a>
-        <a href="#section-supply" class="nav-link">供應鏈</a>
+        <a href="#section-compare" class="nav-link">六類比較</a>
+        <a href="#section-gallery" class="nav-link">解剖圖</a>
       </nav>
     </div>
   </header>
@@ -87,22 +89,65 @@
       </div>
     </section>
 
-    <section id="section-gallery" class="section-block">
+    <section id="section-makers" class="section-block">
       <div class="section-head">
-        <h2 class="section-title"><span id="gallery-robot-name">人形機器人</span>解剖圖</h2>
-        <p class="section-hint">點圖放大看標註</p>
+        <h2 class="section-title">誰賣整機</h2>
+        <p class="section-hint">先選機器人種類，再點一家，看它的零件是誰供應</p>
       </div>
-      <div id="gallery-grid" class="gallery-grid"></div>
+      <div id="maker-tabs" class="chapter-tabs" role="tablist" aria-label="選擇機器人種類"></div>
+      <div id="maker-head" class="maker-head"></div>
+      <div class="split">
+        <div id="maker-list" class="maker-list" aria-label="整機廠"></div>
+        <div id="maker-detail" class="split-body" aria-live="polite"></div>
+      </div>
+      <p class="chip-key"><span class="chip-sup is-tw">台灣廠商</span><span class="chip-sup">國外廠商</span><span class="chip-sup is-maybe">還沒證實<em>可能</em></span><span class="chip-sup is-self">整機廠自己做</span></p>
     </section>
 
-    <section id="section-compare" class="section-block">
+    <section id="section-supply" class="section-block">
       <div class="section-head">
-        <h2 class="section-title">六類機器人比較</h2>
-        <p class="section-hint">點表頭的機型名稱，跳到它的 3D 拆解</p>
+        <h2 class="section-title">零件供應鏈</h2>
+        <div class="supply-filters">
+          <input type="search" id="supply-search" class="search-input" placeholder="搜尋公司、代號、產品或客戶" aria-label="搜尋供應商" />
+          <select id="supply-status-filter" class="status-select" aria-label="篩選進度">
+            <option value="">全部進度</option>
+            <option value="量產">量產</option>
+            <option value="小量">小量</option>
+            <option value="送樣">送樣</option>
+            <option value="開發">開發</option>
+            <option value="可能">可能</option>
+          </select>
+        </div>
       </div>
-      <div class="table-scroll">
-        <table id="compare-table" class="compare-table"></table>
+      <div class="split split-nav">
+        <div id="part-nav" class="part-nav" aria-label="選擇零件"></div>
+        <div id="part-body" class="split-body" aria-live="polite"></div>
       </div>
+    </section>
+
+    <section id="section-tw" class="section-block">
+      <div class="section-head">
+        <h2 class="section-title">台股一覽<span id="tw-count" class="count-badge"></span></h2>
+        <div class="supply-filters">
+          <input type="search" id="tw-search" class="search-input" placeholder="搜尋公司、代號或產品" aria-label="搜尋台股" />
+          <select id="tw-status-filter" class="status-select" aria-label="篩選進度">
+            <option value="">全部進度</option>
+            <option value="量產">量產</option>
+            <option value="小量">小量</option>
+            <option value="送樣">送樣</option>
+            <option value="開發">開發</option>
+            <option value="可能">可能</option>
+          </select>
+        </div>
+      </div>
+      <p class="tw-note">有公布機器人占比的公司排在前面。占比多半含工業手臂、搬運車等，不是只算人形。</p>
+      <div id="tw-tabs" class="chapter-tabs" aria-label="依零件篩選"></div>
+      <div class="tw-wrap">
+        <table class="tw-table">
+          <thead><tr><th>公司與本業</th><th>營收占比</th><th>機器人占營收</th><th>機器人做什麼</th></tr></thead>
+          <tbody id="tw-body"></tbody>
+        </table>
+      </div>
+      <button type="button" id="tw-more" class="more-btn" hidden></button>
     </section>
 
     <section id="section-routes" class="section-block">
@@ -116,45 +161,22 @@
       </div>
     </section>
 
-    <section id="section-supply" class="section-block">
+    <section id="section-compare" class="section-block">
       <div class="section-head">
-        <h2 class="section-title">關鍵零件供應鏈</h2>
-        <p class="section-hint">七大零件領域的台股與全球主要廠商</p>
+        <h2 class="section-title">六類機器人比較</h2>
+        <p class="section-hint">點表頭的機型名稱，跳到它的 3D 拆解</p>
       </div>
-
-      <div class="supply-toolbar">
-        <div id="supply-chapter-tabs" class="chapter-tabs" role="tablist"></div>
-        <div class="supply-filters">
-          <input type="search" id="supply-search" class="search-input" placeholder="搜尋公司、代號、產品或客戶" aria-label="搜尋供應商" />
-          <select id="supply-status-filter" class="status-select" aria-label="篩選狀態">
-            <option value="">全部狀態</option>
-            <option value="量產">量產</option>
-            <option value="小量">小量</option>
-            <option value="送樣">送樣</option>
-            <option value="開發">開發</option>
-            <option value="可能">可能</option>
-          </select>
-        </div>
+      <div class="table-scroll">
+        <table id="compare-table" class="compare-table"></table>
       </div>
+    </section>
 
-      <p id="supply-chapter-summary" class="chapter-summary"></p>
-
-      <div class="supply-columns">
-        <div class="supply-col">
-          <div class="supply-col-head">
-            <h3>台股</h3>
-            <span id="tw-count-badge" class="count-badge">0 家</span>
-          </div>
-          <div id="supply-tw-list" class="supply-list"></div>
-        </div>
-        <div class="supply-col">
-          <div class="supply-col-head">
-            <h3>全球（日、歐、美、中、韓）</h3>
-            <span id="global-count-badge" class="count-badge">0 家</span>
-          </div>
-          <div id="supply-global-list" class="supply-list"></div>
-        </div>
+    <section id="section-gallery" class="section-block">
+      <div class="section-head">
+        <h2 class="section-title"><span id="gallery-robot-name">人形機器人</span>解剖圖</h2>
+        <p class="section-hint">點圖放大看標註</p>
       </div>
+      <div id="gallery-grid" class="gallery-grid"></div>
     </section>
   </main>
 

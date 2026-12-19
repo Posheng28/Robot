@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { esc, initChain } from "./chain.js";
 
 // ---------- 全域狀態 ----------
 const state = {
@@ -10,7 +11,6 @@ const state = {
   robotCache: new Map(),
   currentRobotId: "humanoid",
   currentRobotData: null,
-  currentChapterId: "motor",
   explodeValue: 0, // 整機：0~200（0~100 整機拆開，100~200 再拆到零件）
   explodeTarget: null,
   iso: null, // 單獨拆開某個模組：{ assembly, value, target }
@@ -59,14 +59,6 @@ const el = {
   compareTable: document.getElementById("compare-table"),
   routesNav: document.getElementById("routes-nav"),
   routesBody: document.getElementById("routes-body"),
-  chapterTabs: document.getElementById("supply-chapter-tabs"),
-  chapterSummary: document.getElementById("supply-chapter-summary"),
-  supplySearch: document.getElementById("supply-search"),
-  supplyStatus: document.getElementById("supply-status-filter"),
-  twBadge: document.getElementById("tw-count-badge"),
-  glBadge: document.getElementById("global-count-badge"),
-  twList: document.getElementById("supply-tw-list"),
-  glList: document.getElementById("supply-global-list"),
   footerStats: document.getElementById("footer-stats"),
   lightbox: document.getElementById("lightbox"),
   lightboxImg: document.getElementById("lightbox-img"),
@@ -74,15 +66,6 @@ const el = {
   lightboxClose: document.getElementById("lightbox-close"),
 };
 
-function esc(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-// 只放行含中文、沒有底線的字（擋掉 structure_frame 這類內部代號）
 function zhOnly(str) {
   const s = String(str ?? "");
   return Boolean(s) && !s.includes("_") && /[一-鿿]/.test(s);
@@ -1518,52 +1501,6 @@ function renderCompareTable() {
   });
 }
 
-// ---------- 供應鏈 ----------
-function renderSupplyChapterTabs() {
-  el.chapterTabs.innerHTML = state.suppliers.chapters
-    .map((ch) => `<button type="button" class="chapter-tab ${ch.id === state.currentChapterId ? "active" : ""}" data-chapter="${esc(ch.id)}">${esc(ch.zh)}（${ch.tw_count + ch.global_count}）</button>`)
-    .join("");
-  el.chapterTabs.querySelectorAll(".chapter-tab").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.currentChapterId = btn.dataset.chapter;
-      el.chapterTabs.querySelectorAll(".chapter-tab").forEach((b) => b.classList.toggle("active", b.dataset.chapter === state.currentChapterId));
-      renderSupplyLists();
-    });
-  });
-}
-
-function renderSupplyLists() {
-  const ch = state.suppliers.chapters.find((c) => c.id === state.currentChapterId);
-  if (!ch) return;
-  const q = el.supplySearch.value.trim().toLowerCase();
-  const statusFilter = el.supplyStatus.value;
-  const filterFn = (item) => {
-    if (statusFilter && item.status !== statusFilter) return false;
-    if (!q) return true;
-    return `${item.company} ${item.ticker} ${item.part_zh} ${item.subcat} ${item.market} ${item.product} ${item.customers}`.toLowerCase().includes(q);
-  };
-  const twFiltered = ch.tw.filter(filterFn);
-  const glFiltered = ch.global.filter(filterFn);
-
-  el.chapterSummary.textContent = `${ch.zh}：${ch.desc}。`;
-  el.twBadge.textContent = `${twFiltered.length} 家`;
-  el.glBadge.textContent = `${glFiltered.length} 家`;
-
-  const cardTpl = (item, showMarket) => `
-    <article class="supply-card">
-      <div class="supply-card-head">
-        <div><span class="sup-company">${esc(item.company)}</span>${item.ticker && item.ticker !== "未上市" ? `<span class="sup-ticker">${esc(item.ticker)}</span>` : ""}</div>
-        <span class="status-badge status-${esc(item.status)}">${esc(item.status)}</span>
-      </div>
-      <div><span class="supply-part-tag">${esc(item.part_zh)}</span>${showMarket && item.market ? `<span class="supply-market">${esc(item.market)}</span>` : ""}</div>
-      ${item.product ? `<p class="supply-meta-line">產品：${esc(item.product)}</p>` : ""}
-      ${item.customers && !["未公開", "—"].includes(item.customers) ? `<p class="supply-meta-line">客戶／機型：${esc(item.customers)}</p>` : ""}
-    </article>`;
-
-  el.twList.innerHTML = twFiltered.length ? twFiltered.map((x) => cardTpl(x, false)).join("") : `<div class="empty-note">沒有符合條件的台股廠商。</div>`;
-  el.glList.innerHTML = glFiltered.length ? glFiltered.map((x) => cardTpl(x, true)).join("") : `<div class="empty-note">沒有符合條件的全球廠商。</div>`;
-}
-
 // ---------- 事件與啟動 ----------
 function bindEvents() {
   el.slider.addEventListener("input", () => {
@@ -1600,9 +1537,6 @@ function bindEvents() {
     controls.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
   });
 
-  el.supplySearch.addEventListener("input", renderSupplyLists);
-  el.supplyStatus.addEventListener("change", renderSupplyLists);
-
   el.lightboxClose.addEventListener("click", () => { el.lightbox.hidden = true; });
   el.lightbox.addEventListener("click", (e) => { if (e.target === el.lightbox) el.lightbox.hidden = true; });
   window.addEventListener("keydown", (e) => {
@@ -1612,11 +1546,17 @@ function bindEvents() {
   });
 }
 
+// 供應鏈區塊點「用在哪種機器人」：跳到 3D，把同類零件亮起來
+async function showPartIn3D(robotId, partId) {
+  document.getElementById("section-viewer").scrollIntoView({ behavior: "smooth" });
+  if (state.currentRobotId !== robotId || !currentModelRoot) await switchRobot(robotId);
+  if (state.currentRobotId === robotId && state.highlightedPartId !== partId) selectByPartId(partId);
+}
+
 async function bootstrap() {
-  const [siteRes, supRes, routeRes] = await Promise.all([fetch("data/site.json"), fetch("data/suppliers.json"), fetch("data/routes.json")]);
-  state.site = await siteRes.json();
-  state.suppliers = await supRes.json();
-  state.routes = await routeRes.json();
+  const [site, suppliers, routes, makers, tw] = await Promise.all(
+    ["site", "suppliers", "routes", "makers", "tw"].map((n) => fetch(`data/${n}.json`).then((r) => r.json())));
+  Object.assign(state, { site, suppliers, routes });
 
   el.robotTabs.innerHTML = state.site.robots
     .map((r) => `<button type="button" class="robot-tab" role="tab" data-robot="${esc(r.id)}" aria-selected="false"><span class="robot-tab-title">${esc(r.name_zh)}</span><span class="robot-tab-sub">${esc(r.tag)}</span></button>`)
@@ -1631,8 +1571,7 @@ async function bootstrap() {
   bindEvents();
   renderCompareTable();
   selectRoute(state.routes.branches[0].id);
-  renderSupplyChapterTabs();
-  renderSupplyLists();
+  initChain({ site, suppliers, makers, tw, showPartIn3D });
 
   await switchRobot("humanoid");
 

@@ -12,6 +12,31 @@
       "object_count": 441,
       "total_tris": 374492,
       "spec_count": 17,
+      "part_ids": [
+        "battery",
+        "bearing_crossroller",
+        "bearing_other",
+        "bms_power",
+        "brake",
+        "camera",
+        "comm",
+        "compute",
+        "cooling",
+        "driver",
+        "encoder",
+        "hand_finger",
+        "hand_linkage",
+        "harness",
+        "motor_coreless",
+        "motor_frameless",
+        "reducer_harmonic",
+        "screw_micro",
+        "screw_roller",
+        "sensor_force6",
+        "sensor_imu",
+        "sensor_tactile",
+        "structure_frame"
+      ],
       "gallery": [
         {
           "file": "assets/humanoid/assembled.png",
@@ -54,6 +79,24 @@
       "object_count": 198,
       "total_tris": 270468,
       "spec_count": 5,
+      "part_ids": [
+        "battery",
+        "bearing_other",
+        "bms_power",
+        "camera",
+        "comm",
+        "compute",
+        "controller",
+        "cooling",
+        "driver",
+        "encoder",
+        "harness",
+        "lidar",
+        "motor_frameless",
+        "reducer_planetary",
+        "sensor_imu",
+        "structure_frame"
+      ],
       "gallery": [
         {
           "file": "assets/quadruped/assembled.png",
@@ -96,6 +139,23 @@
       "object_count": 101,
       "total_tris": 137442,
       "spec_count": 8,
+      "part_ids": [
+        "battery",
+        "bearing_crossroller",
+        "bearing_other",
+        "bms_power",
+        "brake",
+        "comm",
+        "controller",
+        "cooling",
+        "driver",
+        "encoder",
+        "harness",
+        "motor_servo",
+        "reducer_harmonic",
+        "reducer_rv",
+        "structure_frame"
+      ],
       "gallery": [
         {
           "file": "assets/industrial6/assembled.png",
@@ -138,6 +198,22 @@
       "object_count": 51,
       "total_tris": 81912,
       "spec_count": 6,
+      "part_ids": [
+        "bearing_crossroller",
+        "bearing_other",
+        "bms_power",
+        "brake",
+        "comm",
+        "controller",
+        "cooling",
+        "driver",
+        "encoder",
+        "harness",
+        "motor_servo",
+        "reducer_harmonic",
+        "screw_ball",
+        "structure_frame"
+      ],
       "gallery": [
         {
           "file": "assets/scara/assembled.png",
@@ -180,6 +256,21 @@
       "object_count": 100,
       "total_tris": 332272,
       "spec_count": 8,
+      "part_ids": [
+        "bearing_crossroller",
+        "bms_power",
+        "brake",
+        "comm",
+        "compute",
+        "controller",
+        "driver",
+        "encoder",
+        "harness",
+        "motor_frameless",
+        "reducer_harmonic",
+        "sensor_force6",
+        "structure_frame"
+      ],
       "gallery": [
         {
           "file": "assets/cobot/assembled.png",
@@ -222,6 +313,25 @@
       "object_count": 51,
       "total_tris": 158508,
       "spec_count": 6,
+      "part_ids": [
+        "battery",
+        "bearing_other",
+        "bms_power",
+        "brake",
+        "camera",
+        "caster",
+        "comm",
+        "compute",
+        "controller",
+        "driver",
+        "encoder",
+        "lidar",
+        "motor_servo",
+        "reducer_planetary",
+        "structure_frame",
+        "suspension",
+        "wheel_drive"
+      ],
       "gallery": [
         {
           "file": "assets/wheeled/assembled.png",
