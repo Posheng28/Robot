@@ -324,6 +324,7 @@ function moduleInfo(robotData, assembly) {
     objs,
     name: withZh ? withZh.module_zh : objs[0]?.label_zh || "",
     spec: specObj ? robotData.specs[specObj.spec_idx] : null,
+    region: objs.find((o) => o.region_zh)?.region_zh || "其他",
   };
 }
 
@@ -884,7 +885,7 @@ function renderOverviewCard(robotData) {
     seen.add(o.assembly);
     const info = moduleInfo(robotData, o.assembly);
     if (info.objs.length < 2 || !zhOnly(info.name)) continue;
-    const region = info.spec?.region && zhOnly(info.spec.region) ? info.spec.region : "其他";
+    const region = info.spec?.region && zhOnly(info.spec.region) ? info.spec.region : info.region;
     if (!groupsByRegion.has(region)) groupsByRegion.set(region, []);
     groupsByRegion.get(region).push(info);
   }
@@ -1087,8 +1088,45 @@ function fullTextHtml(rows) {
     <table class="spec-table"><tbody>${list.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${softParenHtml(v)}</td></tr>`).join("")}</tbody></table></details>`;
 }
 
-function buildSpecHtml(sp, routeHtml = "") {
-  if (!sp) return `<div class="empty-note">這個零件沒有對應的關節規格。</div>${routeHtml}`;
+// 感測、運算、電源這種整機共用一列的規格，每個零件只留跟自己有關的段落
+const PART_SPEC_RE = {
+  camera: /相機|視覺|感測合計/,
+  lidar: /光達|雷射|感測合計/,
+  sensor_imu: /IMU|感測合計/,
+  compute: /運算|主控|電腦|Jetson/,
+  controller: /控制|安全|同角色/,
+  driver: /伺服|驅動/,
+  battery: /電池|充電|Wh|mAh|工作電壓/,
+  bms_power: /BMS|電源|電壓|供電/,
+  comm: /通訊|Wi-Fi|乙太/,
+  cooling: /散熱|風扇/,
+  harness: /線|氣管/,
+  structure_frame: /法蘭|占地|重 |kg|橡膠|足/,
+};
+const isSharedSpec = (sp) => /非關節/.test(sp?.region || "");
+function specForPart(sp, partId) {
+  if (!isSharedSpec(sp)) return sp;
+  const re = PART_SPEC_RE[partId];
+  const keep = (v, seps) => (filled(v) && re ? splitTop(v, seps).filter((s) => re.test(s.replace(/（[^）]*）/g, ""))).join("；") : "");
+  const own = keep(sp.other_sensor, "；、");
+  const isSensor = ["camera", "lidar", "sensor_imu"].includes(partId);
+  return {
+    ...sp,
+    motor_spec: [keep(sp.motor_spec, "；、"), isSensor ? "" : own].filter(Boolean).join("；"),
+    other_sensor: isSensor ? own : "",
+    price_est: keep(sp.price_est, "；"),
+    diff_note: keep(sp.diff_note, "；"),
+  };
+}
+
+function noSpecText(meta) {
+  if (meta.part_id === "harness") return "這是線束，沒有關節規格。";
+  if (meta.part_id === "structure_frame") return "這是結構件，沒有關節規格。";
+  return "還沒有整理到這個零件的規格。";
+}
+
+function buildSpecHtml(sp, routeHtml = "", emptyText = "這個部位的規格還沒有公開資料。") {
+  if (!sp) return `<div class="empty-note">${emptyText}</div>${routeHtml}`;
   const rows = [
     ["自由度", dofText(sp)],
     ["致動類型", sp.actuation],
@@ -1102,7 +1140,7 @@ function buildSpecHtml(sp, routeHtml = "") {
     ["其他感測", sp.other_sensor],
   ];
   const hasAny = [...rows, ["", sp.price_est], ["", sp.diff_note]].some(([, v]) => filled(v) && v !== "未公開");
-  if (!hasAny) return `<div class="empty-note">這個部位的規格還沒有公開資料。</div>${routeHtml}`;
+  if (!hasAny) return `<div class="empty-note">${emptyText}</div>${routeHtml}`;
 
   const chain = chainHtml(sp);
   const force = pickStat(sp.torque, STAT_RE.force);
@@ -1114,7 +1152,7 @@ function buildSpecHtml(sp, routeHtml = "") {
   const kpi = buildKpiHtml(sp);
   const blocks = [
     chipsHtml("結構", facts),
-    chipsHtml(filled(sp.motor_type) ? "馬達規格" : "電源與規格", splitTop(sp.motor_spec, "；、")),
+    chipsHtml(filled(sp.motor_type) ? "馬達規格" : "重點", splitTop(sp.motor_spec, "；、")),
     chipsHtml("性能", perf),
     chipsHtml("感測", sensors),
   ].join("");
@@ -1134,8 +1172,8 @@ function renderPartCard(meta) {
   const robotData = state.currentRobotData;
   const { groups } = state.site.taxonomy;
   const groupInfo = groups[meta.group] || { zh: "", color: "#8A93A3" };
-  const sp = meta.spec_idx >= 0 ? robotData.specs[meta.spec_idx] : null;
-  let locationZh = sp && (sp.region || sp.joint) ? [sp.region, sp.joint].filter(Boolean).join("｜") : zhOnly(meta.module_zh) ? meta.module_zh : "";
+  const sp = meta.spec_idx >= 0 ? specForPart(robotData.specs[meta.spec_idx], meta.part_id) : null;
+  let locationZh = sp && !(isSharedSpec(sp) && meta.place_zh) ? [sp.region, sp.joint].filter(Boolean).join("｜") : meta.place_zh || (zhOnly(meta.module_zh) ? meta.module_zh : "");
   if (!zhOnly(locationZh)) locationZh = "";
   const info = meta.assembly && meta.assembly !== "harness" ? moduleInfo(robotData, meta.assembly) : null;
 
@@ -1186,7 +1224,7 @@ function renderPartCard(meta) {
     ${actionHtml}
     <div class="card-section">
       <h4 class="card-section-title">規格</h4>
-      ${buildSpecHtml(sp, routeLinksHtml(meta))}
+      ${buildSpecHtml(sp, routeLinksHtml(meta), noSpecText(meta))}
     </div>
     ${handExtraHtml}
     <div class="card-section">
@@ -1236,7 +1274,7 @@ function renderCategoryCard(robotData, partId) {
   const byRegion = new Map();
   for (const [asm, n] of byAsm) {
     const info = moduleInfo(robotData, asm);
-    const region = info.spec?.region && zhOnly(info.spec.region) ? info.spec.region : "其他";
+    const region = info.spec?.region && zhOnly(info.spec.region) ? info.spec.region : info.region;
     if (!byRegion.has(region)) byRegion.set(region, []);
     byRegion.get(region).push({ info, n });
   }
@@ -1519,7 +1557,7 @@ function renderSupplyLists() {
       </div>
       <div><span class="supply-part-tag">${esc(item.part_zh)}</span>${showMarket && item.market ? `<span class="supply-market">${esc(item.market)}</span>` : ""}</div>
       ${item.product ? `<p class="supply-meta-line">產品：${esc(item.product)}</p>` : ""}
-      ${item.customers && item.customers !== "未公開" ? `<p class="supply-meta-line">客戶／機型：${esc(item.customers)}</p>` : ""}
+      ${item.customers && !["未公開", "—"].includes(item.customers) ? `<p class="supply-meta-line">客戶／機型：${esc(item.customers)}</p>` : ""}
     </article>`;
 
   el.twList.innerHTML = twFiltered.length ? twFiltered.map((x) => cardTpl(x, false)).join("") : `<div class="empty-note">沒有符合條件的台股廠商。</div>`;
