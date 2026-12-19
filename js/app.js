@@ -1339,16 +1339,23 @@ function renderGallery(summary) {
 const ROUTE_TIER_CLS = { 主流: "main", 新路線: "new" };
 const routeTierCls = (t) => ROUTE_TIER_CLS[t] || "rare";
 
-// 沒列供應商有兩種：本來就不用買零件，或是查不到
-const noSupplierText = (o) => (/^查不到/.test(o.price || "") ? "查不到代表廠商" : "不用另買零件");
+// 沒列供應商有兩種：本來就不用買零件，或是還沒整理到廠商
+const noSupplierText = (o) => (o.rel === "0" ? "不用另買零件" : "還沒列代表廠商");
 
 function routeDots(s) {
-  if (s.score == null) return `<span class="rt-na">${esc(s.label || "查不到")}</span>`;
+  if (s.score == null) return `<span class="rt-na">${esc(s.label || "—")}</span>`;
   return `<span class="rt-dots" role="img" aria-label="${s.score} 分（滿分 5）">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= s.score ? "on" : ""}"></i>`).join("")}</span>`;
 }
 
 function routePriceHtml(price) {
   return softParenHtml(price).replace(PRICE_RE_G, "<b>$&</b>");
+}
+
+// 相對價：同一分岔點裡挑一種當 1，其他寫倍數
+function routeRelHtml(o) {
+  if (!o.rel) return "";
+  const txt = o.rel === "1" ? "1 倍（基準）" : o.rel === "0" ? "不用另買" : `約 ${o.rel.replace("（估）", "")} 倍${o.rel.includes("估") ? "（估）" : ""}`;
+  return `<span class="rt-rel${o.rel === "1" ? " is-base" : ""}">${esc(txt)}</span>`;
 }
 
 // 零件屬於哪些分岔點；cur 是這個零件本身用的選項（判斷不出就不標）
@@ -1426,10 +1433,10 @@ function renderRoutes() {
           })
           .join("")}</tr>`)
         .join("")}
-        <tr class="rt-row-extra"><th>單價</th>${br.options.map((o) => `<td class="${sel(o)}"><span class="rt-cell-text">${routePriceHtml(o.price)}</span></td>`).join("")}</tr>
+        <tr class="rt-row-extra"><th>單價</th>${br.options.map((o) => `<td class="${sel(o)}">${routeRelHtml(o)}<span class="rt-cell-text">${routePriceHtml(o.price)}</span></td>`).join("")}</tr>
         <tr class="rt-row-extra"><th>台股</th>${br.options.map((o) => `<td class="${sel(o)}">${twCell(o)}</td>`).join("")}</tr>
       </tbody></table></div>
-    <p class="rt-legend">圓點越多越好（成本優勢越多＝越便宜），是同一分岔點內的相對比較；點欄位名稱看該選項的細節</p>`;
+    <p class="rt-legend">圓點越多越好（成本優勢越多＝越便宜），是同一分岔點內的相對比較；點欄位名稱看該選項的細節${br.price_basis ? `<br>單價倍數的算法：${softParenHtml(br.price_basis)}` : ""}</p>`;
 
   const tw = opt.suppliers.filter((s) => s.is_tw), gl = opt.suppliers.filter((s) => !s.is_tw);
   const supPill = (s) => `<span class="rt-sup"><b>${esc(s.company)}</b>${s.ticker ? `<span class="rt-ticker">${esc(s.ticker)}</span>` : ""}${!s.is_tw && s.market ? `<span class="rt-market">${esc(s.market)}</span>` : ""}</span>`;
@@ -1458,7 +1465,7 @@ function renderRoutes() {
       </div>
       ${scoreList}
       <div class="rt-facts">
-        <div class="rt-fact"><div class="rt-fact-k">單價</div><div class="rt-fact-v">${routePriceHtml(opt.price)}</div></div>
+        <div class="rt-fact"><div class="rt-fact-k">單價</div><div class="rt-fact-v">${routeRelHtml(opt)}${routePriceHtml(opt.price)}${opt.price_other && opt.rel !== "0" ? `<span class="rt-price-other">其他參考（出廠價、量產試算）：${routePriceHtml(opt.price_other)}</span>` : ""}</div></div>
         <div class="rt-fact"><div class="rt-fact-k">誰在用</div><div class="rt-fact-v">${softParenHtml(opt.users)}</div></div>
       </div>
       <div class="rt-sub-title">點機型，到 3D 模型看這個零件</div>
