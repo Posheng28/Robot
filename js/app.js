@@ -63,6 +63,8 @@ const el = {
   lightbox: document.getElementById("lightbox"),
   lightboxImg: document.getElementById("lightbox-img"),
   lightboxCaption: document.getElementById("lightbox-caption"),
+  lightboxScroll: document.getElementById("lightbox-scroll"),
+  stagePick: document.getElementById("stage-pick"),
   lightboxClose: document.getElementById("lightbox-close"),
 };
 
@@ -323,7 +325,7 @@ function enterIso(assembly) {
   isoMeshes = new Set();
   for (const o of info.objs) partNodeMap.get(o.name)?.meshes.forEach((m) => isoMeshes.add(m));
   el.isoName.textContent = info.name;
-  el.isoCount.textContent = info.objs.length > 1 ? `${info.objs.length} 個零件` : "單一零件";
+  el.isoCount.textContent = info.objs.length > 1 ? `模型拆成 ${info.objs.length} 個構件` : "單一構件";
   el.isoSlider.disabled = info.objs.length < 2;
   el.toolbarWhole.hidden = true;
   el.toolbarIso.hidden = false;
@@ -331,6 +333,7 @@ function enterIso(assembly) {
   applyIso(0);
   refreshHighlights();
   frameModel();
+  if (isStacked()) el.viewerStage.scrollIntoView({ behavior: "smooth" });
 }
 
 function exitIso() {
@@ -751,6 +754,8 @@ async function switchRobot(robotId) {
     btn.setAttribute("aria-selected", active ? "true" : "false");
   });
 
+  state.chain?.setRobot(robotId); // 「誰賣整機」跟著換成同一種機器人
+
   const summary = state.site.robots.find((r) => r.id === robotId);
   if (summary) {
     el.viewerPoster.src = summary.poster;
@@ -841,11 +846,14 @@ async function switchRobot(robotId) {
 // ---------- 零件類別 ----------
 function renderPartChips(robotData) {
   const { parts, groups } = state.site.taxonomy;
-  el.partChips.innerHTML = Object.entries(robotData.part_id_counts)
-    .map(([pid, cnt]) => {
+  const placesOf = new Map();
+  for (const o of robotData.objects) placesOf.set(o.part_id, (placesOf.get(o.part_id) || new Set()).add(o.assembly));
+  el.partChips.innerHTML = Object.keys(robotData.part_id_counts)
+    .map((pid) => {
+      const cnt = placesOf.get(pid)?.size || 0;
       const p = parts[pid] || { zh: "其他零件", group: "structure" };
       const col = groups[p.group]?.color || "#8A93A3";
-      return `<button type="button" class="part-chip" data-part-id="${esc(pid)}"><span class="chip-dot" style="background:${esc(col)}"></span><span>${esc(p.zh)}</span><span class="chip-count">${cnt}</span></button>`;
+      return `<button type="button" class="part-chip" data-part-id="${esc(pid)}"><span class="chip-dot" style="background:${esc(col)}"></span><span>${esc(p.zh)}</span><span class="chip-count" title="${cnt} 個部位用到">${cnt}</span></button>`;
     })
     .join("");
   el.partChips.querySelectorAll(".part-chip").forEach((btn) => {
@@ -881,11 +889,12 @@ function renderOverviewCard(robotData) {
         <button type="button" class="module-row" data-assembly="${esc(info.assembly)}">
           <span class="module-name">${esc(info.name)}</span>
           <span class="module-go">單獨拆開</span>
-          <span class="module-sub">${esc(specBrief(info.spec) || `${info.objs.length} 個零件`)}</span>
+          <span class="module-sub">${esc(specBrief(info.spec) || `${info.objs.length} 個構件`)}</span>
         </button>`)
         .join("")}`)
     .join("");
 
+  setStagePick("");
   el.partCardBody.innerHTML = `
     <div class="card-kicker">整機</div>
     <h3 class="card-title">${esc(robotData.name_zh)}</h3>
@@ -907,6 +916,18 @@ function renderOverviewCard(robotData) {
       if (first) selectPartByName(first.name);
     });
   });
+}
+
+// 供應商標籤：做的是零件、模組或只是轉投資，先講清楚再標進度
+function statusHtml(s) {
+  return `<span class="status-set">${s.role ? `<span class="role-tag">${esc(s.role)}</span>` : ""}${s.status ? `<span class="status-badge status-${esc(s.status)}">${esc(s.status)}</span>` : ""}</span>`;
+}
+
+// 單欄版面（平板以下）：卡片在模型下面，用模型底部的按鈕帶過去
+const isStacked = () => window.matchMedia("(max-width: 1180px)").matches;
+function setStagePick(name) {
+  el.stagePick.hidden = !name;
+  if (name) el.stagePick.innerHTML = `<b>${esc(name)}</b><span>看規格與供應商 ↓</span>`;
 }
 
 // ---------- 右欄：零件卡 ----------
@@ -1168,7 +1189,7 @@ function renderPartCard(meta) {
       .map((s) => `
       <div class="sup-row">
         <div><span class="sup-company">${esc(s.company)}</span>${s.ticker && s.ticker !== "未上市" ? `<span class="sup-ticker">${esc(s.ticker)}</span>` : ""}</div>
-        <span class="status-badge status-${esc(s.status)}">${esc(s.status)}</span>
+        ${statusHtml(s)}
         ${s.product ? `<div class="sup-desc">${esc(s.product)}</div>` : ""}
       </div>`)
       .join("");
@@ -1195,11 +1216,12 @@ function renderPartCard(meta) {
   if (state.iso && info && state.iso.assembly === info.assembly) {
     actionHtml = "";
   } else if (info && info.objs.length > 1) {
-    actionHtml = `<button type="button" class="primary-btn card-action" data-iso="${esc(info.assembly)}">單獨拆開「${esc(info.name)}」（${info.objs.length} 個零件）</button>`;
+    actionHtml = `<button type="button" class="primary-btn card-action" data-iso="${esc(info.assembly)}">單獨拆開「${esc(info.name)}」（${info.objs.length} 個構件）</button>`;
   } else if (info && meta.part_id !== "harness") {
     actionHtml = `<button type="button" class="ghost-btn card-action" data-iso="${esc(info.assembly)}">只看這個零件</button>`;
   }
 
+  setStagePick(stripParen(meta.label_zh) || meta.part_zh);
   el.partCardBody.innerHTML = `
     <div class="card-kicker"><span class="chip-dot" style="background:${esc(groupInfo.color)}"></span><span>${esc(groupInfo.zh)}${zhOnly(meta.part_zh) ? `｜${esc(meta.part_zh)}` : ""}</span></div>
     <h3 class="card-title">${esc(meta.label_zh)}</h3>
@@ -1246,41 +1268,50 @@ function selectByPartId(partId) {
   renderCategoryCard(robotData, partId);
 }
 
-// 類別卡：這類零件有幾個、分布在哪些關節、供應商
+// 一個部位裡，這類零件在模型上畫了哪些構件
+function pieceText(objs) {
+  const names = [...new Set(objs.map((o) => stripParen(o.label_zh || "").split(/[：／]/).pop().trim()).filter((s) => s && zhOnly(s)))];
+  if (!names.length) return `模型畫了 ${objs.length} 個構件`;
+  return `構件：${names.slice(0, 4).join("、")}${names.length > 4 ? ` 等 ${names.length} 種` : ""}`;
+}
+
+// 類別卡：這類零件用在幾個部位、分布在哪些關節、供應商
 function renderCategoryCard(robotData, partId) {
   const { parts, groups } = state.site.taxonomy;
   const p = parts[partId] || { zh: "其他零件", group: "structure" };
   const g = groups[p.group] || { zh: "", color: "#8A93A3" };
   const objs = robotData.objects.filter((o) => o.part_id === partId);
   const byAsm = new Map();
-  for (const o of objs) byAsm.set(o.assembly, (byAsm.get(o.assembly) || 0) + 1);
+  for (const o of objs) byAsm.set(o.assembly, [...(byAsm.get(o.assembly) || []), o]);
   const byRegion = new Map();
-  for (const [asm, n] of byAsm) {
+  for (const [asm, list] of byAsm) {
     const info = moduleInfo(robotData, asm);
     const region = info.spec?.region && zhOnly(info.spec.region) ? info.spec.region : info.region;
     if (!byRegion.has(region)) byRegion.set(region, []);
-    byRegion.get(region).push({ info, n });
+    byRegion.get(region).push({ info, list });
   }
   const listHtml = [...byRegion.entries()].map(([region, list]) => `
     <div class="module-region">${esc(region)}</div>
-    ${list.map(({ info, n }) => `
+    ${list.map(({ info, list: own }) => `
       <button type="button" class="module-row" data-assembly="${esc(info.assembly)}">
         <span class="module-name">${esc(zhOnly(info.name) ? info.name : "未命名部位")}</span>
         <span class="module-go">${info.objs.length > 1 ? "單獨拆開" : "只看這個"}</span>
-        <span class="module-sub">這裡有 ${n} 個${esc(p.zh)}</span>
+        <span class="module-sub">${esc(pieceText(own))}</span>
       </button>`).join("")}`).join("");
   const allSups = state.suppliers.by_part_id[partId] || [];
   const supRows = (list) => list.map((s) => `
     <div class="sup-row">
       <div><span class="sup-company">${esc(s.company)}</span>${s.ticker && s.ticker !== "未上市" ? `<span class="sup-ticker">${esc(s.ticker)}</span>` : ""}</div>
-      <span class="status-badge status-${esc(s.status)}">${esc(s.status)}</span>
+      ${statusHtml(s)}
       ${s.product ? `<div class="sup-desc">${esc(s.product)}</div>` : ""}
     </div>`).join("");
   const tw = allSups.filter((s) => s.is_tw), gl = allSups.filter((s) => !s.is_tw);
+  setStagePick(p.zh);
   el.partCardBody.innerHTML = `
     <div class="card-kicker"><span class="chip-dot" style="background:${esc(g.color)}"></span><span>${esc(g.zh)}</span></div>
     <h3 class="card-title">${esc(p.zh)}</h3>
-    <p class="card-lead">這台共 ${objs.length} 個，分布在 ${byAsm.size} 個部位。模型上亮金色的就是，其他零件先淡化；點下面的部位可以單獨拆開看它裝在哪。</p>
+    <p class="card-lead">這台有 <b>${byAsm.size} 個部位</b>用到${esc(p.zh)}，模型上亮金色的就是。點下面的部位可以單獨拆開看它裝在哪。</p>
+    <p class="card-lead soft">部位下面寫的是模型畫出來的構件，不是要買幾顆。</p>
     <div class="card-section"><h4 class="card-section-title">分布位置</h4>${listHtml}</div>
     <div class="card-section"><h4 class="card-section-title">供應商（${allSups.length} 家）</h4>
       ${allSups.length ? `${tw.length ? `<div class="sup-group-label">台股 ${tw.length} 家</div>${supRows(tw)}` : ""}${gl.length ? `<div class="sup-group-label">全球 ${gl.length} 家</div>${supRows(gl)}` : ""}` : `<div class="empty-note">還沒有這類零件的供應商資料。</div>`}
@@ -1330,9 +1361,54 @@ function renderGallery(summary) {
       el.lightboxImg.src = card.dataset.src;
       el.lightboxImg.alt = card.dataset.title;
       el.lightboxCaption.textContent = card.dataset.title;
-      el.lightbox.hidden = false;
+      openLightbox();
     });
   });
+}
+
+// 放大檢視：手機一開就放到看得清標註的大小，可以拖動、雙指縮放
+const LB_READABLE = 1400; // 圖寬幾 px 時標註讀得到
+const lb = { fit: 0, w: 0 };
+function setLightboxWidth(w, cx = 0.5, cy = 0.5) {
+  const box = el.lightboxScroll;
+  const img = el.lightboxImg;
+  const old = img.clientWidth || 1;
+  const px = cx * box.clientWidth;
+  const py = cy * box.clientHeight;
+  const fx = (box.scrollLeft + px) / old;
+  const fy = (box.scrollTop + py) / (img.clientHeight || 1);
+  lb.w = Math.max(lb.fit, Math.min(w, Math.max(img.naturalWidth, lb.fit * 2)));
+  img.style.width = `${lb.w}px`;
+  box.scrollLeft = fx * img.clientWidth - px;
+  box.scrollTop = fy * img.clientHeight - py;
+}
+function openLightbox() {
+  el.lightbox.hidden = false;
+  const img = el.lightboxImg;
+  const start = () => {
+    lb.fit = Math.min(window.innerWidth * 0.96, (window.innerHeight * 0.78 * img.naturalWidth) / img.naturalHeight);
+    img.style.width = `${lb.fit}px`;
+    setLightboxWidth(window.innerWidth <= 1000 ? LB_READABLE : lb.fit);
+  };
+  if (img.complete && img.naturalWidth) start();
+  else img.onload = start;
+}
+function bindLightbox() {
+  const box = el.lightboxScroll;
+  el.lightbox.querySelectorAll("[data-zoom]").forEach((b) => b.addEventListener("click", () => {
+    setLightboxWidth(b.dataset.zoom === "fit" ? lb.fit : lb.w * (b.dataset.zoom === "in" ? 1.4 : 1 / 1.4));
+  }));
+  let pinch = null;
+  const span = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  box.addEventListener("touchstart", (e) => { if (e.touches.length === 2) pinch = { d: span(e.touches), w: lb.w }; }, { passive: true });
+  box.addEventListener("touchmove", (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    e.preventDefault();
+    const r = box.getBoundingClientRect();
+    const [a, b] = e.touches;
+    setLightboxWidth((pinch.w * span(e.touches)) / pinch.d, ((a.clientX + b.clientX) / 2 - r.left) / r.width, ((a.clientY + b.clientY) / 2 - r.top) / r.height);
+  }, { passive: false });
+  box.addEventListener("touchend", (e) => { if (e.touches.length < 2) pinch = null; });
 }
 
 // ---------- 技術路線比較 ----------
@@ -1355,7 +1431,7 @@ function routePriceHtml(price) {
 function routeRelHtml(o) {
   if (!o.rel) return "";
   const txt = o.rel === "1" ? "1 倍（基準）" : o.rel === "0" ? "不用另買" : `約 ${o.rel.replace("（估）", "")} 倍${o.rel.includes("估") ? "（估）" : ""}`;
-  return `<span class="rt-rel${o.rel === "1" ? " is-base" : ""}">${esc(txt)}</span>`;
+  return `<span class="rt-rel${o.rel === "1" ? " is-base" : ""}">${esc(txt)}</span>${o.rel_note ? `<span class="rt-rel-note">${esc(o.rel_note)}</span>` : ""}`;
 }
 
 // 零件屬於哪些分岔點；cur 是這個零件本身用的選項（判斷不出就不標）
@@ -1433,10 +1509,11 @@ function renderRoutes() {
           })
           .join("")}</tr>`)
         .join("")}
-        <tr class="rt-row-extra"><th>單價</th>${br.options.map((o) => `<td class="${sel(o)}">${routeRelHtml(o)}<span class="rt-cell-text">${routePriceHtml(o.price)}</span></td>`).join("")}</tr>
-        <tr class="rt-row-extra"><th>台股</th>${br.options.map((o) => `<td class="${sel(o)}">${twCell(o)}</td>`).join("")}</tr>
+        <tr class="rt-row-extra"><th>價格倍數</th>${br.options.map((o) => `<td class="${sel(o)}">${routeRelHtml(o)}</td>`).join("")}</tr>
+        <tr class="rt-row-extra"><th>查到的售價</th>${br.options.map((o) => `<td class="${sel(o)}"><span class="rt-cell-text">${routePriceHtml(o.price)}</span></td>`).join("")}</tr>
+        <tr class="rt-row-extra"><th>代表台股</th>${br.options.map((o) => `<td class="${sel(o)}">${twCell(o)}</td>`).join("")}</tr>
       </tbody></table></div>
-    <p class="rt-legend">圓點越多越好（成本優勢越多＝越便宜），是同一分岔點內的相對比較；點欄位名稱看該選項的細節${br.price_basis ? `<br>單價倍數的算法：${softParenHtml(br.price_basis)}` : ""}</p>`;
+    <p class="rt-legend">圓點越多越好（成本優勢越多＝越便宜），是同一分岔點內的相對比較；點欄位名稱看該選項的細節${br.price_basis ? `<br>「價格倍數」的算法：${softParenHtml(br.price_basis)}<br>「查到的售價」各是一種規格，大小不同，不能拿來相除回推倍數` : ""}</p>`;
 
   const tw = opt.suppliers.filter((s) => s.is_tw), gl = opt.suppliers.filter((s) => !s.is_tw);
   const supPill = (s) => `<span class="rt-sup"><b>${esc(s.company)}</b>${s.ticker ? `<span class="rt-ticker">${esc(s.ticker)}</span>` : ""}${!s.is_tw && s.market ? `<span class="rt-market">${esc(s.market)}</span>` : ""}</span>`;
@@ -1465,13 +1542,14 @@ function renderRoutes() {
       </div>
       ${scoreList}
       <div class="rt-facts">
-        <div class="rt-fact"><div class="rt-fact-k">單價</div><div class="rt-fact-v">${routeRelHtml(opt)}${routePriceHtml(opt.price)}${opt.price_other && opt.rel !== "0" ? `<span class="rt-price-other">其他參考（出廠價、量產試算）：${routePriceHtml(opt.price_other)}</span>` : ""}</div></div>
+        <div class="rt-fact"><div class="rt-fact-k">價格倍數</div><div class="rt-fact-v">${routeRelHtml(opt)}</div><div class="rt-fact-k rt-fact-k2">查到的售價（單一規格，不能拿來回推倍數）</div><div class="rt-fact-v">${routePriceHtml(opt.price)}${opt.price_other && opt.rel !== "0" ? `<span class="rt-price-other">其他參考（出廠價、量產試算）：${routePriceHtml(opt.price_other)}</span>` : ""}</div></div>
         <div class="rt-fact"><div class="rt-fact-k">誰在用</div><div class="rt-fact-v">${softParenHtml(opt.users)}</div></div>
       </div>
       <div class="rt-sub-title">點機型，到 3D 模型看這個零件</div>
       ${chips}
       <div class="rt-sub-title">代表供應商</div>
       ${supHtml}
+      ${state.suppliers.by_part_id[opt.part_id]?.length ? `<button type="button" class="ghost-btn rt-all-sup" data-all-sup="${esc(opt.part_id)}">看${esc(state.site.taxonomy.parts[opt.part_id]?.zh || "這個零件")}的完整供應商名單</button>` : ""}
     </article>`;
 
   el.routesBody.innerHTML = `
@@ -1483,6 +1561,7 @@ function renderRoutes() {
 
   el.routesNav.querySelectorAll("[data-branch]").forEach((b) => b.addEventListener("click", () => selectRoute(b.dataset.branch)));
   el.routesBody.querySelectorAll("[data-opt]").forEach((b) => b.addEventListener("click", () => selectRoute(br.id, b.dataset.opt)));
+  el.routesBody.querySelector("[data-all-sup]")?.addEventListener("click", (e) => state.chain?.selectPart(e.currentTarget.dataset.allSup, true));
   el.routesBody.querySelectorAll(".rt-chip").forEach((b) => b.addEventListener("click", () => goToPart(b.dataset.robot, b.dataset.name, b.dataset.asm)));
 }
 
@@ -1544,6 +1623,8 @@ function bindEvents() {
     controls.touches.ONE = on ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
   });
 
+  el.stagePick.addEventListener("click", () => el.partCardBody.scrollIntoView({ behavior: "smooth" }));
+  bindLightbox();
   el.lightboxClose.addEventListener("click", () => { el.lightbox.hidden = true; });
   el.lightbox.addEventListener("click", (e) => { if (e.target === el.lightbox) el.lightbox.hidden = true; });
   window.addEventListener("keydown", (e) => {
@@ -1572,13 +1653,13 @@ async function bootstrap() {
 
   const totalParts = state.site.robots.reduce((acc, r) => acc + r.object_count, 0);
   const totalSups = Object.values(state.suppliers.by_part_id).reduce((acc, arr) => acc + arr.length, 0);
-  el.footerStats.textContent = `6 類機器人、${totalParts} 個 3D 零件、${totalSups} 筆供應商資料`;
+  el.footerStats.textContent = `6 類機器人、${totalParts} 個 3D 構件、${totalSups} 筆供應商資料`;
 
   initThree();
   bindEvents();
   renderCompareTable();
   selectRoute(state.routes.branches[0].id);
-  initChain({ site, suppliers, makers, tw, showPartIn3D });
+  state.chain = initChain({ site, suppliers, makers, tw, showPartIn3D });
 
   await switchRobot("humanoid");
 
