@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { esc, initChain } from "./chain.js";
+import { esc, initChain, roleAndStatus } from "./chain.js";
 
 // ---------- 全域狀態 ----------
 const state = {
@@ -918,11 +918,6 @@ function renderOverviewCard(robotData) {
   });
 }
 
-// 供應商標籤：做的是零件、模組或只是轉投資，先講清楚再標進度
-function statusHtml(s) {
-  return `<span class="status-set">${s.role ? `<span class="role-tag">${esc(s.role)}</span>` : ""}${s.status ? `<span class="status-badge status-${esc(s.status)}">${esc(s.status)}</span>` : ""}</span>`;
-}
-
 // 單欄版面（平板以下）：卡片在模型下面，用模型底部的按鈕帶過去
 const isStacked = () => window.matchMedia("(max-width: 1180px)").matches;
 function setStagePick(name) {
@@ -1189,7 +1184,7 @@ function renderPartCard(meta) {
       .map((s) => `
       <div class="sup-row">
         <div><span class="sup-company">${esc(s.company)}</span>${s.ticker && s.ticker !== "未上市" ? `<span class="sup-ticker">${esc(s.ticker)}</span>` : ""}</div>
-        ${statusHtml(s)}
+        ${roleAndStatus(s)}
         ${s.product ? `<div class="sup-desc">${esc(s.product)}</div>` : ""}
       </div>`)
       .join("");
@@ -1302,7 +1297,7 @@ function renderCategoryCard(robotData, partId) {
   const supRows = (list) => list.map((s) => `
     <div class="sup-row">
       <div><span class="sup-company">${esc(s.company)}</span>${s.ticker && s.ticker !== "未上市" ? `<span class="sup-ticker">${esc(s.ticker)}</span>` : ""}</div>
-      ${statusHtml(s)}
+      ${roleAndStatus(s)}
       ${s.product ? `<div class="sup-desc">${esc(s.product)}</div>` : ""}
     </div>`).join("");
   const tw = allSups.filter((s) => s.is_tw), gl = allSups.filter((s) => !s.is_tw);

@@ -7,7 +7,18 @@ const $ = (id) => document.getElementById(id);
 const blank = (v) => !v || ["—", "未公開", "未點名"].includes(v);
 const code = (t) => (t && t !== "未上市" ? `<span class="sup-ticker">${esc(t)}</span>` : "");
 const badge = (s) => (s ? `<span class="status-badge status-${esc(s)}">${esc(s)}</span>` : "");
-const roleTag = (s) => (s.role ? `<span class="role-tag">${esc(s.role)}</span>` : "");
+// 供應商在這個零件扮演的角色；兼兩種的用「、」隔開
+const ROLE_NOTE = {
+  成品: "做整個零件", 零件: "只做其中一部分", 模組: "連同別的零件組成一套", 晶片: "做裡面的晶片", 材料: "供應原料", 設備: "賣加工機台",
+  代工: "幫別人生產", 軟體: "做軟體系統", 自用: "做給自家產品用", 整機: "賣整台機器人", 轉投資: "投資的公司在做",
+};
+const tag = (r) => `<span class="role-tag${r === "成品" ? " is-whole" : ""}" title="${esc(ROLE_NOTE[r] || "")}">${esc(r)}</span>`;
+const roleTag = (s) => (s.role ? s.role.split("、").map(tag).join("") : "");
+export const roleAndStatus = (s) => `<span class="status-set">${roleTag(s)}${badge(s.status)}</span>`;
+const roleKey = (list) => {
+  const has = new Set(list.flatMap((s) => s.role.split("、")));
+  return has.size ? `<p class="role-key">${Object.keys(ROLE_NOTE).filter((r) => has.has(r)).map((r) => `<span>${tag(r)}${ROLE_NOTE[r]}</span>`).join("")}</p>` : "";
+};
 const isNarrow = () => window.matchMedia("(max-width: 1000px)").matches;
 const REL_ORDER = { 確認: 0, 可能: 1, 自製: 2 };
 
@@ -62,9 +73,9 @@ export function initChain({ site, suppliers, makers, tw, showPartIn3D }) {
     // 沒公開供應商的零件：列出有在做這個零件的台廠（不代表供貨給這家）
     const robotParts = new Set(site.robots.find((r) => r.id === ui.robot).part_ids);
     const openRows = suppliers.groups.flatMap((g) => g.part_ids).filter((pid) => robotParts.has(pid) && !byPart.has(pid)).map((pid) => {
-      const makersTw = (suppliers.by_part_id[pid] || []).filter((s) => s.is_tw && s.status !== "可能" && s.role !== "轉投資" && twKey(s));
+      const makersTw = (suppliers.by_part_id[pid] || []).filter((s) => s.is_tw && s.status !== "可能" && !["轉投資", "整機"].includes(s.role) && twKey(s));
       return makersTw.length ? `<li><button type="button" class="link-btn" data-part="${esc(pid)}">${esc(partZh(pid))}</button>
-        <div class="chip-row">${makersTw.map((s) => `<button type="button" class="ghost-chip" data-tw="${esc(twKey(s))}">${esc(s.company.split("（")[0])}${s.ticker && s.ticker !== "未上市" ? ` ${esc(s.ticker)}` : ""}</button>`).join("")}</div></li>` : "";
+        <div class="chip-row">${makersTw.map((s) => `<button type="button" class="ghost-chip" data-tw="${esc(twKey(s))}">${esc(s.company.split("（")[0])}${s.ticker && s.ticker !== "未上市" ? ` ${esc(s.ticker)}` : ""}<em>${esc(s.role)}</em></button>`).join("")}</div></li>` : "";
     }).filter(Boolean);
     const twLinks = m.tw_links.length ? `<p class="maker-tw"><b>相關台股</b>${m.tw_links.map((t) => {
       const c = (t.match(/\d{4}/) || [""])[0];
@@ -108,8 +119,8 @@ export function initChain({ site, suppliers, makers, tw, showPartIn3D }) {
     const t = key ? twBy.get(key) : null;
     const top = t?.mix[0];
     return `<li class="ps-row">
-      <div class="ps-name"><span class="mk mk-${esc(s.market)}">${esc(s.is_tw ? "台" : s.market || "—")}</span>${key ? `<button type="button" class="link-btn sup-company" data-tw="${esc(key)}">${esc(s.company)}</button>` : `<span class="sup-company">${esc(s.company)}</span>`}${code(s.ticker)}${showPart ? `<span class="count-badge">${items.length} 筆零件</span>` : `<span class="status-set">${roleTag(s)}${badge(s.status)}</span>`}</div>
-      ${items.map((x) => `${showPart ? `<div class="ps-item"><button type="button" class="link-btn ps-part" data-part="${esc(x.part_id)}">${esc(partZh(x.part_id))}</button><span class="status-set">${roleTag(x)}${badge(x.status)}</span></div>` : ""}
+      <div class="ps-name"><span class="mk mk-${esc(s.market)}">${esc(s.is_tw ? "台" : s.market || "—")}</span>${key ? `<button type="button" class="link-btn sup-company" data-tw="${esc(key)}">${esc(s.company)}</button>` : `<span class="sup-company">${esc(s.company)}</span>`}${code(s.ticker)}${showPart ? `<span class="count-badge">${items.length} 筆零件</span>` : roleAndStatus(s)}</div>
+      ${items.map((x) => `${showPart ? `<div class="ps-item"><button type="button" class="link-btn ps-part" data-part="${esc(x.part_id)}">${esc(partZh(x.part_id))}</button>${roleAndStatus(x)}</div>` : ""}
       ${x.product ? `<p>${esc(x.product)}</p>` : ""}
       ${blank(x.customers) ? "" : `<p class="ps-sub"><b>給誰</b>${esc(x.customers)}</p>`}`).join("")}
       ${top ? `<p class="ps-sub"><b>營收</b>最大宗是${esc(top.k)} ${esc(top.t)}（${esc(t.period)}）${blank(t.robot_pct) || t.robot_pct.startsWith("沒") ? "" : `；機器人${esc(t.robot_pct)}`}</p>` : ""}
@@ -133,7 +144,7 @@ export function initChain({ site, suppliers, makers, tw, showPartIn3D }) {
       : `<h3>${esc(partZh(ui.part))}</h3><p class="pb-what">${esc(suppliers.what[ui.part])}</p>
          ${usedIn.length ? `<p class="pb-used"><b>用在</b>${usedIn.map((r) => `<button type="button" class="ghost-chip" data-3d="${esc(r.id)}" title="在 3D 模型上看這個零件">${esc(r.name_zh)}</button>`).join("")}</p>` : ""}`;
     const col = (title, list, empty) => `<section class="ps-col"><h4>${title}<span class="count-badge">${list.length} 家</span></h4>${list.length ? `<ul>${list.map((items) => supplierRow(items, !!q)).join("")}</ul>` : `<div class="empty-note">${empty}</div>`}</section>`;
-    $("part-body").innerHTML = `${head}<div class="ps-cols">${col("台股與台灣廠商", t, st || q ? "沒有符合條件的台灣廠商。" : "這個零件還沒找到台灣廠商。")}${col("國外廠商", g, "沒有符合條件的國外廠商。")}</div>`;
+    $("part-body").innerHTML = `${head}${roleKey(all)}<div class="ps-cols">${col("台股與台灣廠商", t, st || q ? "沒有符合條件的台灣廠商。" : "這個零件還沒找到台灣廠商。")}${col("國外廠商", g, "沒有符合條件的國外廠商。")}</div>`;
   }
 
   function selectPart(pid, scroll) {
@@ -176,7 +187,7 @@ export function initChain({ site, suppliers, makers, tw, showPartIn3D }) {
         <td data-label="營收占比">${mixHtml(t)}</td>
         <td data-label="機器人占營收" class="tw-pct">${blank(t.robot_pct) || t.robot_pct.startsWith("沒") ? `<span class="soft">${esc(t.robot_pct || "沒公布")}</span>` : `<b>${esc(t.robot_pct)}</b>${t.robot_period ? `<span class="soft">${esc(t.robot_period)}</span>` : ""}`}</td>
         <td data-label="機器人做什麼">${t.status ? `<span class="tw-stage">機器人業務${badge(t.status)}</span>` : ""}${esc(t.does)}${blank(t.for) ? "" : `<p class="ps-sub"><b>給誰</b>${esc(t.for)}</p>`}
-          ${t.parts.length ? `<div class="chip-row">${t.parts.map((p) => `<button type="button" class="ghost-chip${partHit(p) ? " is-match" : ""}" data-part="${esc(p.part_id)}">${esc(partZh(p.part_id))}${p.role || p.status ? `<em>${esc(p.role === "轉投資" ? p.role : p.status)}</em>` : ""}</button>`).join("")}</div>` : ""}</td>
+          ${t.parts.length ? `<div class="chip-row">${t.parts.map((p) => `<button type="button" class="ghost-chip${partHit(p) ? " is-match" : ""}" data-part="${esc(p.part_id)}">${esc(partZh(p.part_id))}<em>${esc([p.role, p.status].filter(Boolean).join("・"))}</em></button>`).join("")}</div>` : ""}</td>
       </tr>`).join("") || `<tr><td colspan="4"><div class="empty-note">沒有符合條件的公司。</div></td></tr>`;
   }
 
