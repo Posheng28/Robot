@@ -94,10 +94,18 @@ summary { cursor: pointer; }
 .topbar { position: sticky; top: 0; z-index: 50; background: var(--panel); border-bottom: 1px solid var(--rule); }
 .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; max-width: 1560px; height: var(--top); margin: 0 auto; padding: 0 32px; }
 .brand { font-size: 19px; font-weight: 700; white-space: nowrap; }
-.main-nav { position: relative; display: flex; height: 100%; }
+.main-nav { position: relative; display: flex; height: 100%; margin-left: auto; }
 .main-nav a { display: flex; align-items: center; padding: 0 14px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; color: var(--ink-2); white-space: nowrap; }
 .main-nav a:hover { color: var(--ink); }
 .main-nav a[aria-current] { border-bottom-color: var(--brass); color: var(--ink); font-weight: 700; }
+
+/* 右上角：標誌與聯絡信箱，跟其他研究頁同一個 */
+.me { flex: none; display: flex; align-items: center; gap: 9px; }
+.me svg { flex: none; width: 34px; height: 34px; }
+.me span { display: grid; line-height: 1.2; }
+.me b { font-family: "Noto Serif TC", serif; font-size: 17px; font-weight: 900; letter-spacing: .02em; }
+.me small { color: var(--ink-3); font-size: 14px; }
+.me:hover small { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
 /* 選機型那排捲出去後，換成這排小鈕 */
 .robot-strip { position: absolute; top: 100%; left: 0; right: 0; overflow-x: auto; scrollbar-width: none; background: var(--panel); border-bottom: 1px solid var(--rule); visibility: hidden; transform: translateY(-100%); z-index: -1; transition: transform .18s ease-out, visibility .18s; }
@@ -546,14 +554,25 @@ button.sup:hover { box-shadow: inset 0 0 0 1px var(--tw); }
   .price-seen { grid-column: 2 / -1; }
 }
 
+/* 導覽列放不下標誌時分兩排：上排是頁名和標誌，往下捲就收走，只留導覽 */
+@media (max-width: 860px) {
+  .topbar { top: -48px; }
+  .topbar-inner { flex-wrap: wrap; gap: 0 10px; height: auto; }
+  .brand, .me { height: 48px; }
+  .brand { display: flex; align-items: center; }
+  .me svg { width: 30px; height: 30px; }
+  .main-nav { order: 1; flex: 1 0 100%; height: var(--top); margin: 0; }
+}
+
 /* ---------- 手機 ---------- */
 @media (max-width: 600px) {
   :root { --top: 48px; }
   h1 { font-size: 26px; }
   h2 { font-size: 26px; }
   .topbar-inner { padding: 0; }
-  .brand { display: none; }
-  .main-nav { flex: 1; overflow-x: auto; scrollbar-width: none; padding: 0 6px; }
+  .brand { padding-left: 14px; font-size: 17px; }
+  .me { padding-right: 14px; }
+  .main-nav { overflow-x: auto; scrollbar-width: none; padding: 0 6px; }
   .main-nav a { padding: 0 11px; }
   .robot-strip > div { padding: 2px 12px; }
   .robot-strip button { min-height: 44px; }
