@@ -5,7 +5,7 @@
       "id": "humanoid",
       "name_zh": "人形機器人",
       "name_en": "Humanoid Robot",
-      "tag": "雙足全身 50+ 自由度",
+      "tag": "雙足，含手 50+ 自由度",
       "summary": "高自由度旋轉＋線性複合驅動，結合靈巧手與視覺力覺感知，涵蓋最完整的精密傳動與致動器技術路線。",
       "poster": "assets/humanoid/assembled.png",
       "glb_mb": 11.07,
@@ -46,25 +46,25 @@
         {
           "file": "assets/humanoid/exploded_L1.png",
           "name": "exploded_L1.png",
-          "title": "整機模組爆炸（L1）"
-        },
-        {
-          "file": "assets/humanoid/L2_knee_linear.png",
-          "name": "L2_knee_linear.png",
-          "title": "膝關節線性推桿解剖（L2）"
+          "title": "整機模組爆炸"
         },
         {
           "file": "assets/humanoid/L2_shoulder_rotary.png",
           "name": "L2_shoulder_rotary.png",
-          "title": "肩關節旋轉模組解剖（L2）"
+          "title": "肩關節旋轉模組解剖"
+        },
+        {
+          "file": "assets/humanoid/L2_knee_linear.png",
+          "name": "L2_knee_linear.png",
+          "title": "膝關節線性推桿解剖"
         }
       ],
       "compare": {
-        "dof": "全身 28～31 軸＋雙手最高 44 軸（合計 50～75 DoF）",
+        "dof": "本體約 20～30 多軸；加上靈巧手（雙手最高 44 軸），高階機型合計 50～80 軸左右",
         "actuation": "旋轉關節（無框馬達＋諧波／行星）＋線性關節（無框馬達＋行星滾柱螺桿）＋前臂微型致動拉腱繩",
         "reducer": "諧波減速機（肩／腕／腰）、行星減速機（中低負載）、行星滾柱螺桿（腿／肘推桿）",
         "sensors": "RGB／深度相機、IMU、雙編碼器、手腕與足踝六維力矩、指尖觸覺感測",
-        "typical_load": "單臂負載 5～20 kg、自重 55～75 kg",
+        "typical_load": "整機搬運約 15～30 kg（單臂約 2～8 kg）；自重多在 55～75 kg（輕的 30～35 kg，重的 90 kg 以上）",
         "apps": "工廠搬運分揀、產線裝配、商業服務與多工任務"
       }
     },
@@ -73,7 +73,7 @@
       "name_zh": "四足機器人",
       "name_en": "Quadruped Robot",
       "tag": "12 軸準直驅高動態",
-      "summary": "四條腿共 12 個主動關節，主打準直驅（QDD）外轉子高扭矩馬達搭配低齒比行星減速，強調抗衝擊與高爆發力。",
+      "summary": "四條腿共 12 個主動關節，主打準直驅（QDD）高扭矩馬達搭配低齒比行星減速，強調抗衝擊與高爆發力。",
       "poster": "assets/quadruped/assembled.png",
       "glb_mb": 7.57,
       "object_count": 198,
@@ -106,25 +106,25 @@
         {
           "file": "assets/quadruped/exploded_L1.png",
           "name": "exploded_L1.png",
-          "title": "整機模組爆炸（L1）"
-        },
-        {
-          "file": "assets/quadruped/L2_knee_linkage.png",
-          "name": "L2_knee_linkage.png",
-          "title": "膝部連桿傳動解剖（L2）"
+          "title": "整機模組爆炸"
         },
         {
           "file": "assets/quadruped/L2_leg_qdd.png",
           "name": "L2_leg_qdd.png",
-          "title": "腿部 QDD 準直驅模組解剖（L2）"
+          "title": "腿部 QDD 準直驅模組解剖"
+        },
+        {
+          "file": "assets/quadruped/L2_knee_linkage.png",
+          "name": "L2_knee_linkage.png",
+          "title": "膝部連桿傳動解剖"
         }
       ],
       "compare": {
         "dof": "12 主動自由度（每腿 3 軸：髖側擺、髖俯仰、膝屈伸）",
-        "actuation": "準直驅一體化關節（外轉子無刷／PMSM＋驅動器整合），膝關節常採連桿或皮帶遠傳減輕小腿慣量",
-        "reducer": "單級或雙級低齒比行星減速機（約 6:1～12:1，支援反向驅動吸收落地衝擊）",
+        "actuation": "準直驅一體化關節（永磁無刷馬達＋驅動器整合），膝關節常採連桿或皮帶遠傳減輕小腿慣量",
+        "reducer": "低齒比行星減速機（約 6:1，膝部經連桿放大到約 12:1），可反向驅動吸收落地衝擊；少數髖部用諧波",
         "sensors": "3D 光達、廣角深度相機、IMU、磁編碼器、足端力感測",
-        "typical_load": "行進負載 8～40 kg、整機 15～50 kg",
+        "typical_load": "行進負載 8～40 kg、整機 15～60 kg",
         "apps": "電力與石化巡檢、複雜地形偵察、廠區安防巡邏"
       }
     },
@@ -165,22 +165,22 @@
         {
           "file": "assets/industrial6/exploded_L1.png",
           "name": "exploded_L1.png",
-          "title": "整機模組爆炸（L1）"
+          "title": "整機模組爆炸"
         },
         {
           "file": "assets/industrial6/L2_rv_joint.png",
           "name": "L2_rv_joint.png",
-          "title": "主軸 RV 減速關節解剖（L2）"
+          "title": "主軸 RV 減速關節解剖"
         },
         {
           "file": "assets/industrial6/L2_wrist_harmonic.png",
           "name": "L2_wrist_harmonic.png",
-          "title": "手腕諧波關節解剖（L2）"
+          "title": "手腕諧波關節解剖"
         }
       ],
       "compare": {
         "dof": "6 主動自由度（S／L／U 主軸＋R／B／T 手腕軸）",
-        "actuation": "高壓 AC 伺服馬達（450 W～數 kW）搭配外置獨立控制櫃與多軸伺服放大器",
+        "actuation": "高壓 AC 伺服馬達（手腕約 200 W、大軸 450 W～數 kW）搭配外置獨立控制櫃與多軸伺服放大器",
         "reducer": "J1～J3 重載主軸用 RV 減速機；J4～J6 手腕用諧波減速機或精密齒輪組",
         "sensors": "高解析度多圈絕對編碼器（配備援電池）、外加視覺／六維力（依製程選配）",
         "typical_load": "負載 6～500+ kg（代表級距 25 kg／臂展 1,730 mm）",
@@ -223,17 +223,17 @@
         {
           "file": "assets/scara/exploded_L1.png",
           "name": "exploded_L1.png",
-          "title": "整機模組爆炸（L1）"
+          "title": "整機模組爆炸"
         },
         {
           "file": "assets/scara/L2_x_harmonic_joint.png",
           "name": "L2_x_harmonic_joint.png",
-          "title": "水平臂諧波關節解剖（L2）"
+          "title": "水平臂諧波關節解剖"
         },
         {
           "file": "assets/scara/L2_z_ballscrew_spline.png",
           "name": "L2_z_ballscrew_spline.png",
-          "title": "末端滾珠螺桿花鍵解剖（L2）"
+          "title": "末端滾珠螺桿花鍵解剖"
         }
       ],
       "compare": {
@@ -250,7 +250,7 @@
       "name_zh": "協作機器人",
       "name_en": "Collaborative Robot",
       "tag": "6 軸模組化人機協作",
-      "summary": "六顆高度整合的模組化中空關節，48V 低壓無框馬達直嵌鋁殼、全軸諧波減速與雙安全編碼器，主打輕量安全與快速部署。",
+      "summary": "六顆高度整合的模組化中空關節，48V 低壓無框馬達直嵌鋁殼、全軸諧波減速與雙編碼器，主打輕量安全與快速部署。",
       "poster": "assets/cobot/assembled.png",
       "glb_mb": 9.01,
       "object_count": 100,
@@ -280,23 +280,23 @@
         {
           "file": "assets/cobot/exploded_L1.png",
           "name": "exploded_L1.png",
-          "title": "整機模組爆炸（L1）"
+          "title": "整機模組爆炸"
         },
         {
           "file": "assets/cobot/L2_joint_size3.png",
           "name": "L2_joint_size3.png",
-          "title": "主關節 Size 3 模組解剖（L2）"
+          "title": "主關節 Size 3 模組解剖"
         },
         {
           "file": "assets/cobot/L2_wrist_size1.png",
           "name": "L2_wrist_size1.png",
-          "title": "手腕 Size 1 與力感測解剖（L2）"
+          "title": "手腕 Size 1 與力感測解剖"
         }
       ],
       "compare": {
         "dof": "6 主動自由度（J1～J3 較大規格關節＋J4～J6 手腕規格關節）",
         "actuation": "48V 低壓無框力矩馬達直接嵌入關節殼體，內置失電電磁煞車與關節驅動板",
-        "reducer": "全 6 軸採用高減速比中空諧波減速機（約 100:1～101:1）",
+        "reducer": "全 6 軸採用高減速比中空諧波減速機（約 100:1，可能）",
         "sensors": "安全冗餘雙編碼器（馬達側＋輸出側）、末端內建六維力／力矩感測器（部分品牌每軸加裝關節扭矩感測器）",
         "typical_load": "負載 3～30 kg（代表級距 5 kg／臂展 850 mm、自重 ~20 kg）",
         "apps": "CNC 上下料、彈性小量組裝、碼垛與鎖付打磨"
@@ -341,23 +341,23 @@
         {
           "file": "assets/wheeled/exploded_L1.png",
           "name": "exploded_L1.png",
-          "title": "整機模組爆炸（L1）"
-        },
-        {
-          "file": "assets/wheeled/L2_caster.png",
-          "name": "L2_caster.png",
-          "title": "萬向腳輪模組解剖（L2）"
+          "title": "整機模組爆炸"
         },
         {
           "file": "assets/wheeled/L2_drive_wheel.png",
           "name": "L2_drive_wheel.png",
-          "title": "差速驅動輪模組解剖（L2）"
+          "title": "差速驅動輪模組解剖"
+        },
+        {
+          "file": "assets/wheeled/L2_caster.png",
+          "name": "L2_caster.png",
+          "title": "萬向腳輪模組解剖"
         }
       ],
       "compare": {
         "dof": "2 主動驅動輪（差速轉向）＋4 被動萬向腳輪（頂部可選配 1～2 軸頂升機構）",
-        "actuation": "48V 無刷直流（BLDC）伺服輪總成，整合電磁煞車、雙安全編碼器與底盤運算電源艙",
-        "reducer": "緊湊型行星齒輪箱（估 15:1～30:1）直驅驅動輪",
+        "actuation": "48V 無刷直流（BLDC）伺服輪總成，整合電磁煞車與兩顆編碼器（安全、控制各一）；運算與電源放在底盤",
+        "reducer": "緊湊型行星齒輪箱（估 15:1～30:1）帶動驅動輪",
         "sensors": "2 顆安全雷射掃描儀（前後對角 360° 防護）、2 顆 3D 深度相機、8 顆距離感測器、IMU",
         "typical_load": "底盤載重 100～1,500 kg（代表級距 250 kg、最高速 2.0 m/s、車高 300 mm）",
         "apps": "廠區物料搬運、貨架牽引、倉儲分揀與跨樓層配送"
